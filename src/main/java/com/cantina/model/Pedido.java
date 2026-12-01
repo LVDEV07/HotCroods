@@ -6,6 +6,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -30,5 +31,8 @@ public class Pedido {
 
     @Column(nullable = false, updatable = false)
     private LocalDateTime dataPedido;
+
+    private BigDecimal total;
+
 
 }
