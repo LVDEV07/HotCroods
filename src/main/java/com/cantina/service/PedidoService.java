@@ -17,6 +17,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.bind.annotation.RequestBody;
 
 import java.math.BigInteger;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -52,6 +54,8 @@ public class PedidoService {
 
             produto.setQuantidade(produto.getQuantidade().subtract(item.quantidade()));
         }
+
+        pedido1.setDataPedido(LocalDateTime.now(ZoneId.of("America/Sao_Paulo")));
 
         pedido1.setProdutos(produtos);
 
@@ -104,7 +108,7 @@ public class PedidoService {
                 .map(e -> new ItemPedidoDTO(e.getKey(), BigInteger.valueOf(e.getValue())))
                 .toList();
 
-        return new PedidoResponseDTO(pedido.getId(), itens, pedido.getUsuario().getId());
+        return new PedidoResponseDTO(pedido.getId(), itens, pedido.getUsuario().getId(), pedido.getDataPedido());
     }
 
 }
