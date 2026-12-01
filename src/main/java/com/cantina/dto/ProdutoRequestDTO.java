@@ -25,7 +25,7 @@ public record ProdutoRequestDTO(
         @NotNull(message = "É obrigatório ter uma categoria")
         CategoriaProduto categoriaProduto,
 
-        @NotBlank
+        @NotBlank(message = "A URL da imagem é obrigatória")
         String url,
 
         Boolean disponivel
