@@ -64,6 +64,7 @@ public class PedidoService {
                 .orElseThrow(() -> new UsuarioNotFoundException(pedido.usuarioId()));
 
         pedido1.setUsuario(usuario);
+        pedido1.setTotal(calcularTotal(produtos));
 
         return toDto(pedidoRepository.save(pedido1));
     }
@@ -100,6 +101,7 @@ public class PedidoService {
                 .orElseThrow(() -> new UsuarioNotFoundException(pedido.usuarioId()));
 
         pedido1.setUsuario(usuario);
+        pedido1.setTotal(calcularTotal(produtos));
 
         return toDto(pedidoRepository.save(pedido1));
     }
