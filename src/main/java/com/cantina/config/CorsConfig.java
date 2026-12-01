@@ -13,7 +13,8 @@ public class CorsConfig implements WebMvcConfigurer {
                 .allowedOrigins(
                         "http://localhost:5173",          // React local
                         "http://localhost:8081",          // Expo Web
-                        "https://os-croods.vercel.app"    // front na Vercel
+                        "https://os-croods.vercel.app",
+                        "https://hotcroods-expo.vercel.app" // front na Vercel
                 )
                 .allowedMethods("GET", "POST", "PUT", "DELETE");
     }
