@@ -42,7 +42,7 @@ public class UsuarioService {
     }
 
     public UsuarioResponseDTO criarUsuario(UsuarioRequestDTO usuario) {
-        if (usuarioRepository.existsByEmail(usuario.email())) {
+        if (usuarioRepository.existsByEmailIgnoreCase(usuario.email())) {
             throw new RegistroDuplicadoException("Já existe um usuário com este e-mail");
         }
 
@@ -53,7 +53,7 @@ public class UsuarioService {
         Usuario usuario1 = new Usuario();
         usuario1.setCpf(usuario.cpf());
         usuario1.setNome(usuario.nome());
-        usuario1.setEmail(usuario.email());
+        usuario1.setEmail(usuario.email().trim().toLowerCase());
         usuario1.setSenha(usuario.senha());
 
         return toDto(usuarioRepository.save(usuario1));
@@ -62,7 +62,7 @@ public class UsuarioService {
     public UsuarioResponseDTO atualizarUsuario(Long id, UsuarioRequestDTO usuario) {
         Usuario usuario1 = usuarioRepository.findById(id).orElseThrow(() -> new UsuarioNotFoundException(id));
 
-        if (usuarioRepository.existsByEmailAndIdNot(usuario.email(), id)) {
+        if (usuarioRepository.existsByEmailIgnoreCaseAndIdNot(usuario.email(), id)) {
             throw new RegistroDuplicadoException("Já existe outro usuário com este e-mail");
         }
 
@@ -72,14 +72,15 @@ public class UsuarioService {
 
         usuario1.setCpf(usuario.cpf());
         usuario1.setNome(usuario.nome());
-        usuario1.setEmail(usuario.email());
+        usuario1.setEmail(usuario.email().trim().toLowerCase());
         usuario1.setSenha(usuario.senha());
 
         return toDto(usuarioRepository.save(usuario1));
     }
 
     public UsuarioResponseDTO login(LoginRequestDTO login) {
-        Usuario usuario = usuarioRepository.findByEmail(login.email()).orElseThrow(LoginInvalidoException::new);
+        Usuario usuario = usuarioRepository.findByEmailIgnoreCase(login.email())
+                .orElseThrow(LoginInvalidoException::new);
 
         if (!usuario.getSenha().equals(login.senha())) {
             throw new LoginInvalidoException();
@@ -89,7 +90,7 @@ public class UsuarioService {
     }
 
     public void redefinirSenha(EsqueceuSenhaRequestDTO dto) {
-        Usuario usuario = usuarioRepository.findByEmail(dto.email())
+        Usuario usuario = usuarioRepository.findByEmailIgnoreCase(dto.email())
                 .orElseThrow(() -> new UsuarioNotFoundException(dto.email()));
 
         usuario.setSenha(dto.novaSenha());
