@@ -2,6 +2,7 @@ package com.cantina.service;
 
 import com.cantina.dto.*;
 import com.cantina.exceptions.LoginInvalidoException;
+import com.cantina.exceptions.RegistroDuplicadoException;
 import com.cantina.exceptions.UsuarioNotFoundException;
 import com.cantina.model.Pedido;
 import com.cantina.model.Produto;
@@ -24,7 +25,9 @@ public class UsuarioService {
     }
 
     public List<UsuarioResponseDTO> listarUsuarios(){
+
         return usuarioRepository.findAll().stream().map(this::toDto).toList();
+
     }
 
     public UsuarioResponseDTO listarUsuarioPorId(Long id){
@@ -35,13 +38,20 @@ public class UsuarioService {
         usuarioRepository.deleteById(id);
     }
 
-    public UsuarioResponseDTO criarUsuario (UsuarioRequestDTO usuario){
+    public UsuarioResponseDTO criarUsuario(UsuarioRequestDTO usuario) {
+        if (usuarioRepository.existsByEmail(usuario.email())) {
+            throw new RegistroDuplicadoException("Já existe um usuário com este e-mail");
+        }
+
+        if (usuarioRepository.existsByCpf(usuario.cpf())) {
+            throw new RegistroDuplicadoException("Já existe um usuário com este CPF");
+        }
+
         Usuario usuario1 = new Usuario();
         usuario1.setCpf(usuario.cpf());
         usuario1.setNome(usuario.nome());
         usuario1.setEmail(usuario.email());
         usuario1.setSenha(usuario.senha());
-
 
         return toDto(usuarioRepository.save(usuario1));
     }

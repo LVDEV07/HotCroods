@@ -50,5 +50,11 @@ public class GlobalExceptionHandler extends RuntimeException {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(erros);
     }
 
+    @ExceptionHandler(RegistroDuplicadoException.class)
+    public ResponseEntity<Map<String, String>> registroDuplicado(RegistroDuplicadoException error) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of("erro", error.getMessage()));
+    }
+
 
 }

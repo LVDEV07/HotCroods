@@ -23,6 +23,7 @@ public class UsuarioController {
     @GetMapping
     public List<UsuarioResponseDTO> listarUsuarios(){
         return usuarioService.listarUsuarios();
+
     }
 
     @GetMapping("{id}")
