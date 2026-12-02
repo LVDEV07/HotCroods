@@ -12,4 +12,7 @@ import java.util.Optional;
 public interface ProdutoRepository extends JpaRepository<Produto, Long> {
     Optional<Produto> findByNome(String nome);
     List<Produto> findByCategoria(CategoriaProduto categoria);
+
+    boolean existsByNome(String nome);
+    boolean existsByNomeAndIdNot(String nome, Long id);
 }

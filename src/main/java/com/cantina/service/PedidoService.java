@@ -3,10 +3,7 @@ package com.cantina.service;
 import com.cantina.dto.ItemPedidoDTO;
 import com.cantina.dto.PedidoRequestDTO;
 import com.cantina.dto.PedidoResponseDTO;
-import com.cantina.exceptions.PedidoNotFoundException;
-import com.cantina.exceptions.ProdutoInsuficienteException;
-import com.cantina.exceptions.ProdutoNotFoundException;
-import com.cantina.exceptions.UsuarioNotFoundException;
+import com.cantina.exceptions.*;
 import com.cantina.model.Pedido;
 import com.cantina.model.Produto;
 import com.cantina.model.Usuario;
@@ -37,6 +34,10 @@ public class PedidoService {
     }
 
     public PedidoResponseDTO criarPedido(PedidoRequestDTO pedido) {
+
+        Usuario usuario = usuarioRepository.findById(pedido.usuarioId())
+                .orElseThrow(() -> new UsuarioNotFoundException(pedido.usuarioId()));
+
         Pedido pedido1 = new Pedido();
         List<Produto> produtos = new ArrayList<>();
 
@@ -44,11 +45,14 @@ public class PedidoService {
             Produto produto = produtoRepository.findByNome(item.nome())
                     .orElseThrow(() -> new ProdutoNotFoundException(item.nome()));
 
+            if (!Boolean.TRUE.equals(produto.getDisponivel())) {
+                throw new ProdutoIndisponivelException(produto.getNome());
+            }
+
             if (produto.getQuantidade().subtract(item.quantidade()).compareTo(BigInteger.ZERO) < 0) {
                 throw new ProdutoInsuficienteException(item.nome(), produto.getQuantidade());
             }
 
-            // adiciona o produto uma vez para cada unidade pedida
             for (int i = 0; i < item.quantidade().intValue(); i++) {
                 produtos.add(produto);
             }
@@ -59,12 +63,8 @@ public class PedidoService {
 
         pedido1.setDataPedido(LocalDateTime.now(ZoneId.of("America/Sao_Paulo")));
         pedido1.setProdutos(produtos);
-
-        Usuario usuario = usuarioRepository.findById(pedido.usuarioId())
-                .orElseThrow(() -> new UsuarioNotFoundException(pedido.usuarioId()));
-
-        pedido1.setUsuario(usuario);
         pedido1.setTotal(calcularTotal(produtos));
+        pedido1.setUsuario(usuario);
 
         return toDto(pedidoRepository.save(pedido1));
     }
@@ -78,11 +78,17 @@ public class PedidoService {
     }
 
     public void deletarPedido(Long id) {
+        if (!pedidoRepository.existsById(id)) {
+            throw new PedidoNotFoundException(id);
+        }
         pedidoRepository.deleteById(id);
     }
 
     public PedidoResponseDTO atualizarPedido(Long id, PedidoRequestDTO pedido) {
         Pedido pedido1 = pedidoRepository.findById(id).orElseThrow(() -> new PedidoNotFoundException(id));
+
+        Usuario usuario = usuarioRepository.findById(pedido.usuarioId())
+                .orElseThrow(() -> new UsuarioNotFoundException(pedido.usuarioId()));
 
         List<Produto> produtos = new ArrayList<>();
 
@@ -90,20 +96,26 @@ public class PedidoService {
             Produto produto = produtoRepository.findByNome(item.nome())
                     .orElseThrow(() -> new ProdutoNotFoundException(item.nome()));
 
+            if (!Boolean.TRUE.equals(produto.getDisponivel())) {
+                throw new ProdutoIndisponivelException(produto.getNome());
+            }
+
             for (int i = 0; i < item.quantidade().intValue(); i++) {
                 produtos.add(produto);
             }
         }
 
         pedido1.setProdutos(produtos);
-
-        Usuario usuario = usuarioRepository.findById(pedido.usuarioId())
-                .orElseThrow(() -> new UsuarioNotFoundException(pedido.usuarioId()));
-
-        pedido1.setUsuario(usuario);
         pedido1.setTotal(calcularTotal(produtos));
+        pedido1.setUsuario(usuario);
 
         return toDto(pedidoRepository.save(pedido1));
+    }
+
+    private BigDecimal calcularTotal(List<Produto> produtos) {
+        return produtos.stream()
+                .map(Produto::getValor)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     private PedidoResponseDTO toDto(Pedido pedido) {
@@ -113,16 +125,12 @@ public class PedidoService {
                 .map(e -> new ItemPedidoDTO(e.getKey(), BigInteger.valueOf(e.getValue())))
                 .toList();
 
-        return new PedidoResponseDTO( pedido.getId(),
+        return new PedidoResponseDTO(
+                pedido.getId(),
                 itens,
                 pedido.getUsuario().getId(),
                 pedido.getDataPedido(),
-                pedido.getTotal());
-    }
-
-    private BigDecimal calcularTotal(List<Produto> produtos) {
-        return produtos.stream()
-                .map(Produto::getValor)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+                pedido.getTotal()
+        );
     }
 }

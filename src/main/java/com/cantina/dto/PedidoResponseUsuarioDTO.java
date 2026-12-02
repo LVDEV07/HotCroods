@@ -1,11 +1,13 @@
 package com.cantina.dto;
 
-import com.cantina.model.Produto;
-
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 
 public record PedidoResponseUsuarioDTO(
         Long id,
-        List<Produto> produtos
+        List<ItemPedidoDTO> produtos,
+        LocalDateTime dataPedido,
+        BigDecimal valorTotal
 ) {
 }

@@ -10,10 +10,12 @@ import com.cantina.model.Usuario;
 import com.cantina.repository.UsuarioRepository;
 import org.springframework.stereotype.Service;
 
+import java.math.BigInteger;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Service
 public class UsuarioService {
@@ -24,17 +26,18 @@ public class UsuarioService {
         this.usuarioRepository = usuarioRepository;
     }
 
-    public List<UsuarioResponseDTO> listarUsuarios(){
-
+    public List<UsuarioResponseDTO> listarUsuarios() {
         return usuarioRepository.findAll().stream().map(this::toDto).toList();
-
     }
 
-    public UsuarioResponseDTO listarUsuarioPorId(Long id){
-        return toDto(usuarioRepository.findById(id).orElseThrow(()-> new UsuarioNotFoundException(id)));
+    public UsuarioResponseDTO listarUsuarioPorId(Long id) {
+        return toDto(usuarioRepository.findById(id).orElseThrow(() -> new UsuarioNotFoundException(id)));
     }
 
-    public void deletarUsuario(Long id){
+    public void deletarUsuario(Long id) {
+        if (!usuarioRepository.existsById(id)) {
+            throw new UsuarioNotFoundException(id);
+        }
         usuarioRepository.deleteById(id);
     }
 
@@ -56,8 +59,16 @@ public class UsuarioService {
         return toDto(usuarioRepository.save(usuario1));
     }
 
-    public UsuarioResponseDTO atualizarUsuario (Long id, UsuarioRequestDTO usuario){
-        Usuario usuario1 = usuarioRepository.findById(id).orElseThrow(()-> new UsuarioNotFoundException(id));
+    public UsuarioResponseDTO atualizarUsuario(Long id, UsuarioRequestDTO usuario) {
+        Usuario usuario1 = usuarioRepository.findById(id).orElseThrow(() -> new UsuarioNotFoundException(id));
+
+        if (usuarioRepository.existsByEmailAndIdNot(usuario.email(), id)) {
+            throw new RegistroDuplicadoException("Já existe outro usuário com este e-mail");
+        }
+
+        if (usuarioRepository.existsByCpfAndIdNot(usuario.cpf(), id)) {
+            throw new RegistroDuplicadoException("Já existe outro usuário com este CPF");
+        }
 
         usuario1.setCpf(usuario.cpf());
         usuario1.setNome(usuario.nome());
@@ -67,30 +78,14 @@ public class UsuarioService {
         return toDto(usuarioRepository.save(usuario1));
     }
 
-    public UsuarioResponseDTO login (LoginRequestDTO login){
+    public UsuarioResponseDTO login(LoginRequestDTO login) {
         Usuario usuario = usuarioRepository.findByEmail(login.email()).orElseThrow(LoginInvalidoException::new);
 
-        if (!usuario.getSenha().equals(login.senha())){
+        if (!usuario.getSenha().equals(login.senha())) {
             throw new LoginInvalidoException();
         }
 
         return toDto(usuario);
-    }
-
-    private UsuarioResponseDTO toDto(Usuario usuario) {
-
-        List<PedidoResponseUsuarioDTO> pedidos = Optional.ofNullable(usuario.getPedidos())
-                .orElse(Collections.emptyList())
-                .stream()
-                .filter(Objects::nonNull)
-                .map(this::toDtoPedido)
-                .toList();
-        return new UsuarioResponseDTO(
-                usuario.getId(),
-                usuario.getNome(),
-                usuario.getEmail(),
-                pedidos
-        );
     }
 
     public void redefinirSenha(EsqueceuSenhaRequestDTO dto) {
@@ -101,12 +96,35 @@ public class UsuarioService {
         usuarioRepository.save(usuario);
     }
 
-    private PedidoResponseUsuarioDTO toDtoPedido(Pedido pedido) {
-        return new PedidoResponseUsuarioDTO(
-                pedido.getId(),
-                pedido.getProdutos()
+    private UsuarioResponseDTO toDto(Usuario usuario) {
+        List<PedidoResponseUsuarioDTO> pedidos = Optional.ofNullable(usuario.getPedidos())
+                .orElse(Collections.emptyList())
+                .stream()
+                .filter(Objects::nonNull)
+                .map(this::toDtoPedido)
+                .toList();
+
+        return new UsuarioResponseDTO(
+                usuario.getId(),
+                usuario.getNome(),
+                usuario.getEmail(),
+                pedidos
         );
     }
 
 
+    private PedidoResponseUsuarioDTO toDtoPedido(Pedido pedido) {
+        List<ItemPedidoDTO> itens = pedido.getProdutos().stream()
+                .collect(Collectors.groupingBy(Produto::getNome, Collectors.counting()))
+                .entrySet().stream()
+                .map(e -> new ItemPedidoDTO(e.getKey(), BigInteger.valueOf(e.getValue())))
+                .toList();
+
+        return new PedidoResponseUsuarioDTO(
+                pedido.getId(),
+                itens,
+                pedido.getDataPedido(),
+                pedido.getTotal()
+        );
+    }
 }
