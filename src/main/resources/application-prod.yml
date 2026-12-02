@@ -1,8 +1,8 @@
 spring:
   datasource:
-    url: jdbc:postgresql://dpg-dc230dhksfps73ab1fg0-a:5432/hotcroods_db
-    username: hotcroods_db_user
-    password: eYaqlgtFIJsGffJJOkfLadBnHxfpDmC2
+    url: jdbc:postgresql://ep-broad-band-bdsh5dz9-pooler.c-8.us-east-2.aws.neon.tech/neondb?sslmode=require
+    username: neondb_owner
+    password: npg_z4jDElNUaX2K
     driver-class-name: org.postgresql.Driver
 
   jpa:
